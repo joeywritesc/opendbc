@@ -73,7 +73,7 @@
 
 #define MAX_ADDR_CHECK_MSGS 3U
 // max number of RX checks in a safety config; their dynamic state is shared by all safety modes
-#define MAX_RX_CHECKS 12U
+#define MAX_RX_CHECKS 17U  // volvo has 17 RX checks per platform
 #define MAX_SAMPLE_VALS 6
 // used to represent floating point vehicle speed in a sample_t
 #define VEHICLE_SPEED_FACTOR 1000.0f
@@ -390,6 +390,8 @@ typedef struct {
 
   bool volkswagen_longitudinal;
   bool volkswagen_meb_alt_crc;
+
+  bool volvo_spa;
 } SafetySetup;
 
 typedef struct {

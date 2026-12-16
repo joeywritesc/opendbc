@@ -23,6 +23,7 @@ Companion to: ``opendbc/car/volvo/carstate.py`` (must agree on thresholds).
 import pathlib
 import re
 import unittest
+from types import SimpleNamespace
 
 from opendbc.car.structs import CarParams
 from opendbc.safety.tests.libsafety import libsafety_py
@@ -62,6 +63,24 @@ _TX_PARTY_BUS_ADDRS = (
   VOLVO_LCA_5, VOLVO_LCA_6, VOLVO_LCA_7,
 )
 _TX_MAIN_BUS_ADDRS = (VOLVO_PSCM, VOLVO_PSCM_RELATED)
+
+
+class _VolvoPackerSafety:
+  """The mid DBC (main and party buses) and the PT DBC as one packer, for the generic tests that look up
+  RX checked msgs in self.packer. The two DBCs share no addresses or names, so each msg routes to the one that has it."""
+
+  def __init__(self, *packers: CANPackerSafety):
+    self._packers = packers
+    self.dbc = SimpleNamespace(
+      addr_to_msg={a: m for p in packers for a, m in p.dbc.addr_to_msg.items()},
+      name_to_msg={n: m for p in packers for n, m in p.dbc.name_to_msg.items()},
+      vals=[v for p in packers for v in p.dbc.vals],
+    )
+
+  def make_can_msg_safety(self, name_or_addr, bus, values):
+    lookup = "name_to_msg" if isinstance(name_or_addr, str) else "addr_to_msg"
+    packer = next(p for p in self._packers if name_or_addr in getattr(p.dbc, lookup))
+    return packer.make_can_msg_safety(name_or_addr, bus, values)
 
 
 class TestVolvoSafetyBase(common.CarSafetyTest):
@@ -104,9 +123,8 @@ class TestVolvoSafetyBase(common.CarSafetyTest):
   def setUp(self):
     self.pt_packer = CANPackerSafety(self.PT_DBC)
     self.mid_packer = CANPackerSafety(self.MID_DBC)
-    # CarSafetyTest.packer is referenced by a few generic tests; point it at
-    # the mid-bus DBC since most shared messages live there.
-    self.packer = self.mid_packer
+    # the generic RX tests look up every RX checked msg in self.packer, and Volvo's span both DBCs
+    self.packer = _VolvoPackerSafety(self.mid_packer, self.pt_packer)
     self.safety = libsafety_py.libsafety
     self.safety.set_safety_hooks(CarParams.SafetyModel.volvo, self.SAFETY_PARAM)
     self.safety.init_tests()
