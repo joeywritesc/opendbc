@@ -14,6 +14,11 @@ class TestVolvoInterface(unittest.TestCase):
         CP = CarInterface.get_non_essential_params(car)
         self.assertAlmostEqual(CP.steerActuatorDelay, delay)
 
+  def test_polestar_steer_ratio(self):
+    # paramsd learned 16.1-16.4 and 16.28 on two Polestar 2s
+    CP = CarInterface.get_non_essential_params(CAR.POLESTAR_2)
+    self.assertAlmostEqual(CP.steerRatio, 16.2, places=4)
+
 
 if __name__ == "__main__":
   unittest.main()
